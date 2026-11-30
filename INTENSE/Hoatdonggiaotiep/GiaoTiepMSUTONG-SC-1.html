@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- saved from url=(0099)https://tiendung-hoang.github.io/tiengtrungtaydo/INTENSE/Hoatdonggiaotiep/GiaoTiepMSUTONG-SC-1.html -->
-<html lang="zh-Hant"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-  
+<html lang="zh-Hant">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>交际练习｜新版</title>
   <style>
@@ -106,6 +106,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      font-size: 16px;
+      transition: font-size 0.1s ease;
+    }
+
     body {
       font-family: var(--font-main);
       background: var(--bg);
@@ -118,24 +123,90 @@
     }
 
     .container {
-      max-width: 520px;
+      max-width: 560px;
       margin: 0 auto;
       padding: 16px;
     }
 
+    /* Cố định kích thước thanh điều khiển góc trên bằng px để không bị phóng to quá mức khi kéo slider */
     .top-controls {
       position: fixed;
-      top: 14px;
-      right: 14px;
+      top: 12px;
+      right: 12px;
       z-index: 1000;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .font-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 6px 12px;
+      box-shadow: var(--shadow-md);
+      height: 40px;
+    }
+
+    .font-icon-sm {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .font-icon-lg {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    .font-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 68px;
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .font-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      transition: transform 0.15s ease;
+    }
+
+    .font-slider::-webkit-slider-thumb:active {
+      transform: scale(1.2);
+    }
+
+    .font-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
     }
 
     .theme-toggle {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       border: 2px solid var(--border);
       background: var(--card);
@@ -144,7 +215,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.2rem;
+      font-size: 18px;
       transition: all 0.2s ease;
       flex-shrink: 0;
     }
@@ -160,11 +231,12 @@
       box-shadow: var(--shadow-md);
       overflow: hidden;
       border: 2px solid var(--border);
+      height: 40px;
     }
 
     .lang-btn {
-      padding: 9px 14px;
-      font-size: 0.88rem;
+      padding: 0 12px;
+      font-size: 13px;
       font-weight: 700;
       border: none;
       background: var(--card);
@@ -186,7 +258,7 @@
 
     header {
       text-align: center;
-      padding: 36px 0 20px;
+      padding: 52px 0 20px;
     }
 
     header h1 {
@@ -230,6 +302,7 @@
       height: 8px;
       background: var(--primary);
       border-radius: 50%;
+      flex-shrink: 0;
     }
 
     .lesson-grid {
@@ -391,8 +464,8 @@
       justify-content: center;
       background: var(--primary);
       color: white;
-      width: 28px;
-      height: 28px;
+      width: 1.75rem;
+      height: 1.75rem;
       border-radius: 50%;
       font-size: 0.85rem;
       font-weight: 800;
@@ -413,7 +486,7 @@
 
     select {
       width: 100%;
-      padding: 14px 16px;
+      padding: 14px 36px 14px 16px;
       border: 2.5px solid var(--border);
       border-radius: var(--radius-md);
       font-size: 1rem;
@@ -471,9 +544,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-top: 44px;
       margin-bottom: 18px;
       padding: 6px 0;
-      padding-right: 170px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .back-btn {
@@ -576,10 +651,24 @@
       font-weight: 600;
       font-size: 1rem;
     }
+
+    @media (max-width: 390px) {
+      .font-slider {
+        width: 52px;
+      }
+      .top-controls {
+        gap: 6px;
+      }
+    }
   </style>
 </head>
 <body class="theme-dark mode-kai">
   <div class="top-controls">
+    <div class="font-control" title="Điều chỉnh kích cỡ chữ / 调整字体大小">
+      <span class="font-icon-sm">A</span>
+      <input type="range" id="font-size-slider" class="font-slider" min="13" max="24" step="1" value="16" oninput="setFontSize(this.value)" aria-label="Font size">
+      <span class="font-icon-lg">A</span>
+    </div>
     <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
     <div class="lang-switcher">
       <button class="lang-btn" data-mode="vi" onclick="setMode('vi')">VI</button>
@@ -677,6 +766,19 @@
   </div>
 
   <script>
+    // ==================== FONT SIZE SLIDER ====================
+    function setFontSize(val) {
+      document.documentElement.style.fontSize = val + 'px';
+      const slider = document.getElementById('font-size-slider');
+      if (slider) slider.value = val;
+      localStorage.setItem('customFontSize', val);
+    }
+
+    const savedFontSize = localStorage.getItem('customFontSize');
+    if (savedFontSize) {
+      setFontSize(savedFontSize);
+    }
+
     // ==================== DATA ====================
     const lessons = {
       1: {
@@ -1203,4 +1305,5 @@
       themeBtn.textContent = isDark ? '☀️' : '🌙';
     }
   </script>
-</body></html>
+</body>
+</html>
