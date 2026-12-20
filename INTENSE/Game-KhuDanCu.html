@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的社區 - Miêu tả cộng đồng | Lesson</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #e3f2fd 100%);
+      min-height: 100vh;
+      padding: 16px;
+      color: #333;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: #1b5e20;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 1rem;
+      color: #555;
+    }
+
+    .main {
+      display: flex;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      height: calc(100vh - 160px);
+      min-height: 520px;
+    }
+
+    /* ===== Khu vực bên trái (cộng đồng) ===== */
+    .room-panel {
+      flex: 1;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .room-header {
+      background: #2e7d32;
+      color: white;
+      padding: 12px 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .room-header button {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .room-header button:hover {
+      background: #c0392b;
+    }
+
+    #drop-zone {
+      flex: 1;
+      position: relative;
+      background: 
+        linear-gradient(90deg, #e8f5e9 1px, transparent 1px),
+        linear-gradient(#e8f5e9 1px, transparent 1px);
+      background-size: 40px 40px;
+      background-color: #f1f8e9;
+      overflow: hidden;
+      cursor: default;
+    }
+
+    #drop-zone.drag-over {
+      background-color: #c8e6c9;
+      outline: 3px dashed #2e7d32;
+      outline-offset: -6px;
+    }
+
+    /* Đồ vật đã thả */
+    .placed-item {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      cursor: grab;
+      user-select: none;
+      transition: box-shadow 0.15s;
+      z-index: 10;
+      border: 2px solid #e0e0e0;
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .placed-item:hover {
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      z-index: 20;
+    }
+
+    .placed-item.dragging {
+      opacity: 0.7;
+      cursor: grabbing;
+      z-index: 100;
+    }
+
+    .placed-item .emoji {
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .placed-item .label {
+      color: #555;
+      margin-top: 2px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+      pointer-events: none;
+    }
+
+    /* Nút xóa từng món */
+    .placed-item .delete-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 22px;
+      height: 22px;
+      background: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      z-index: 5;
+    }
+
+    .placed-item:hover .delete-btn {
+      display: flex;
+    }
+
+    /* Nút phóng to / thu nhỏ */
+    .placed-item .size-btns {
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 4px;
+      z-index: 5;
+    }
+
+    .placed-item:hover .size-btns {
+      display: flex;
+    }
+
+    .placed-item .size-btns button {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: #2e7d32;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .placed-item .size-btns button:hover {
+      background: #1b5e20;
+    }
+
+    /* Handle kéo góc (resize) */
+    .placed-item .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 16px;
+      height: 16px;
+      background: #27ae60;
+      border-radius: 50%;
+      cursor: nwse-resize;
+      display: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      z-index: 6;
+    }
+
+    .placed-item:hover .resize-handle {
+      display: block;
+    }
+
+    /* ===== Khu vực bên phải (palette) ===== */
+    .palette-panel {
+      width: 280px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .palette-header {
+      background: #1565c0;
+      color: white;
+      padding: 12px 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .palette-hint {
+      font-size: 0.8rem;
+      color: #666;
+      padding: 8px 12px;
+      background: #e3f2fd;
+      text-align: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .palette-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .palette-item {
+      background: #f8f9fa;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .palette-item:hover {
+      border-color: #1565c0;
+      background: #e3f2fd;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(21,101,192,0.2);
+    }
+
+    .palette-item:active {
+      cursor: grabbing;
+    }
+
+    .palette-item .emoji {
+      font-size: 2.2rem;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .palette-item .cn {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1565c0;
+    }
+
+    .palette-item .py {
+      font-size: 0.7rem;
+      color: #888;
+    }
+
+    /* Hướng dẫn ở dưới */
+    .guide {
+      max-width: 1200px;
+      margin: 16px auto 0;
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      font-size: 0.95rem;
+      color: #444;
+      line-height: 1.6;
+    }
+
+    .guide strong {
+      color: #1b5e20;
+    }
+
+    .guide .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .guide .ex {
+      background: #e8f5e9;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .guide .tips {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #ddd;
+      font-size: 0.88rem;
+      color: #666;
+    }
+
+    /* Responsive */
+    @media (max-width: 800px) {
+      .main {
+        flex-direction: column;
+        height: auto;
+      }
+      .palette-panel {
+        width: 100%;
+        max-height: 280px;
+      }
+      #drop-zone {
+        min-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>我的社區 · Miêu tả cộng đồng của bạn</h1>
+    <p>Kéo địa điểm vào cộng đồng → điều chỉnh vị trí &amp; kích thước → nói: 「…在…旁邊 / 前面 / 後面 / 附近」</p>
+  </header>
+
+  <div class="main">
+    <!-- Bên trái: cộng đồng -->
+    <div class="room-panel">
+      <div class="room-header">
+        <span>🏘️ 社區 (cộng đồng)</span>
+        <button onclick="clearAll()" title="Xóa tất cả">🗑️ Xóa hết</button>
+      </div>
+      <div id="drop-zone"></div>
+    </div>
+
+    <!-- Bên phải: palette -->
+    <div class="palette-panel">
+      <div class="palette-header">📍 Địa điểm</div>
+      <div class="palette-hint">Kéo địa điểm vào cộng đồng bên trái</div>
+      <div class="palette-items" id="palette">
+        <!-- Items sẽ được tạo bằng JS -->
+      </div>
+    </div>
+  </div>
+
+  <div class="guide">
+    <strong>💡 Gợi ý nói:</strong>
+    <div class="examples">
+      <span class="ex">公園在超市旁邊。</span>
+      <span class="ex">游泳池在足球場前面。</span>
+      <span class="ex">花園在學校後面。</span>
+      <span class="ex">醫院在圖書館附近。</span>
+      <span class="ex">我的社區有公園、超市和游泳池。</span>
+    </div>
+    <div class="tips">
+      <strong>Cách dùng:</strong>
+      • Kéo địa điểm từ phải sang trái &nbsp;|&nbsp;
+      • Kéo lại để đổi vị trí &nbsp;|&nbsp;
+      • Hover → bấm <b>+</b> / <b>−</b> hoặc kéo góc xanh để phóng to / thu nhỏ &nbsp;|&nbsp;
+      • Hover → bấm <b>×</b> để xóa từng món
+    </div>
+  </div>
+
+  <script>
+    // Danh sách địa điểm cộng đồng
+    const items = [
+      { emoji: "🌸", cn: "花園", py: "huāyuán", vi: "vườn hoa" },
+      { emoji: "⚽", cn: "足球場", py: "zúqiúchǎng", vi: "sân bóng" },
+      { emoji: "🏊", cn: "游泳池", py: "yóuyǒngchí", vi: "hồ bơi" },
+      { emoji: "🌳", cn: "公園", py: "gōngyuán", vi: "công viên" },
+      { emoji: "🛒", cn: "超市", py: "chāoshì", vi: "siêu thị" },
+      { emoji: "🏫", cn: "學校", py: "xuéxiào", vi: "trường học" },
+      { emoji: "🏥", cn: "醫院", py: "yīyuàn", vi: "bệnh viện" },
+      { emoji: "📚", cn: "圖書館", py: "túshūguǎn", vi: "thư viện" },
+      { emoji: "🛝", cn: "遊樂場", py: "yóulèchǎng", vi: "sân chơi" },
+      { emoji: "🍽️", cn: "餐廳", py: "cāntīng", vi: "nhà hàng" },
+      { emoji: "🏦", cn: "銀行", py: "yínháng", vi: "ngân hàng" },
+      { emoji: "📮", cn: "郵局", py: "yóujú", vi: "bưu điện" },
+      { emoji: "🚌", cn: "公交站", py: "gōngjiāozhàn", vi: "trạm xe buýt" },
+      { emoji: "🏠", cn: "住宅區", py: "zhùzháiqū", vi: "khu nhà ở" },
+    ];
+
+    const DEFAULT_SIZE = 70;
+    const MIN_SIZE = 40;
+    const MAX_SIZE = 160;
+
+    // Tạo palette
+    const palette = document.getElementById("palette");
+    items.forEach((item, index) => {
+      const div = document.createElement("div");
+      div.className = "palette-item";
+      div.draggable = true;
+      div.dataset.index = index;
+      div.innerHTML = `
+        <span class="emoji">${item.emoji}</span>
+        <span class="cn">${item.cn}</span>
+        <span class="py">${item.py}</span>
+      `;
+      div.title = item.vi;
+
+      div.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", JSON.stringify({
+          type: "new",
+          index: index
+        }));
+        e.dataTransfer.effectAllowed = "copy";
+      });
+
+      palette.appendChild(div);
+    });
+
+    // Drop zone
+    const dropZone = document.getElementById("drop-zone");
+    let placedCount = 0;
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      dropZone.classList.add("drag-over");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("drag-over");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("drag-over");
+
+      const raw = e.dataTransfer.getData("text/plain");
+      if (!raw) return;
+
+      const data = JSON.parse(raw);
+      const rect = dropZone.getBoundingClientRect();
+      let x = e.clientX - rect.left - 35;
+      let y = e.clientY - rect.top - 35;
+
+      // Giữ trong biên
+      x = Math.max(0, Math.min(x, rect.width - 70));
+      y = Math.max(0, Math.min(y, rect.height - 70));
+
+      if (data.type === "new") {
+        createPlacedItem(items[data.index], x, y, DEFAULT_SIZE);
+      } else if (data.type === "move") {
+        const el = document.getElementById(data.id);
+        if (el) {
+          const size = parseInt(el.dataset.size) || DEFAULT_SIZE;
+          x = e.clientX - rect.left - size / 2;
+          y = e.clientY - rect.top - size / 2;
+          x = Math.max(0, Math.min(x, rect.width - size));
+          y = Math.max(0, Math.min(y, rect.height - size));
+          el.style.left = x + "px";
+          el.style.top = y + "px";
+        }
+      }
+    });
+
+    function applySize(el, size) {
+      size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
+      el.dataset.size = size;
+      el.style.width = size + "px";
+      el.style.height = size + "px";
+      const emoji = el.querySelector(".emoji");
+      const label = el.querySelector(".label");
+      if (emoji) emoji.style.fontSize = (size * 0.45) + "px";
+      if (label) label.style.fontSize = Math.max(9, size * 0.14) + "px";
+    }
+
+    function createPlacedItem(item, x, y, size) {
+      placedCount++;
+      const id = "placed-" + placedCount;
+      const div = document.createElement("div");
+      div.className = "placed-item";
+      div.id = id;
+      div.style.left = x + "px";
+      div.style.top = y + "px";
+      div.draggable = true;
+      div.dataset.size = size;
+      div.innerHTML = `
+        <span class="emoji">${item.emoji}</span>
+        <span class="label">${item.cn}</span>
+        <button class="delete-btn" title="Xóa">×</button>
+        <div class="size-btns">
+          <button class="btn-minus" title="Thu nhỏ">−</button>
+          <button class="btn-plus" title="Phóng to">+</button>
+        </div>
+        <div class="resize-handle" title="Kéo để đổi kích thước"></div>
+      `;
+
+      applySize(div, size);
+
+      // Kéo lại trong cộng đồng
+      div.addEventListener("dragstart", (e) => {
+        if (e.target.classList.contains("resize-handle")) {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData("text/plain", JSON.stringify({
+          type: "move",
+          id: id
+        }));
+        e.dataTransfer.effectAllowed = "move";
+        div.classList.add("dragging");
+      });
+
+      div.addEventListener("dragend", () => {
+        div.classList.remove("dragging");
+      });
+
+      // Xóa
+      div.querySelector(".delete-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        div.remove();
+      });
+
+      // Nút + / −
+      div.querySelector(".btn-plus").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const current = parseInt(div.dataset.size) || DEFAULT_SIZE;
+        applySize(div, current + 15);
+      });
+
+      div.querySelector(".btn-minus").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const current = parseInt(div.dataset.size) || DEFAULT_SIZE;
+        applySize(div, current - 15);
+      });
+
+      // Resize bằng kéo góc
+      const handle = div.querySelector(".resize-handle");
+      let resizing = false;
+      let startX, startY, startSize;
+
+      handle.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        resizing = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startSize = parseInt(div.dataset.size) || DEFAULT_SIZE;
+        document.body.style.cursor = "nwse-resize";
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (!resizing) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const delta = Math.max(dx, dy);
+        applySize(div, startSize + delta);
+      });
+
+      document.addEventListener("mouseup", () => {
+        if (resizing) {
+          resizing = false;
+          document.body.style.cursor = "";
+        }
+      });
+
+      dropZone.appendChild(div);
+    }
+
+    function clearAll() {
+      dropZone.innerHTML = "";
+      placedCount = 0;
+    }
+  </script>
+</body>
+</html>
