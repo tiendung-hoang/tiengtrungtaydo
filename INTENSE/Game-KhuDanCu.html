@@ -288,6 +288,16 @@
       cursor: grabbing;
     }
 
+    .palette-item.custom-item {
+      border-style: dashed;
+      background: #fff8e1;
+    }
+
+    .palette-item.custom-item:hover {
+      border-color: #f9a825;
+      background: #fff3c4;
+    }
+
     .palette-item .emoji {
       font-size: 2.2rem;
       line-height: 1;
@@ -379,7 +389,7 @@
     <!-- Bên phải: palette -->
     <div class="palette-panel">
       <div class="palette-header">📍 Địa điểm</div>
-      <div class="palette-hint">Kéo địa điểm vào cộng đồng bên trái</div>
+      <div class="palette-hint">Kéo địa điểm vào cộng đồng bên trái<br>Hoặc dùng ➕ để tự thêm</div>
       <div class="palette-items" id="palette">
         <!-- Items sẽ được tạo bằng JS -->
       </div>
@@ -400,7 +410,8 @@
       • Kéo địa điểm từ phải sang trái &nbsp;|&nbsp;
       • Kéo lại để đổi vị trí &nbsp;|&nbsp;
       • Hover → bấm <b>+</b> / <b>−</b> hoặc kéo góc xanh để phóng to / thu nhỏ &nbsp;|&nbsp;
-      • Hover → bấm <b>×</b> để xóa từng món
+      • Hover → bấm <b>×</b> để xóa từng món &nbsp;|&nbsp;
+      • Kéo <b>➕ 自定義</b> để tự nhập tên địa điểm
     </div>
   </div>
 
@@ -415,12 +426,16 @@
       { emoji: "🏫", cn: "學校", py: "xuéxiào", vi: "trường học" },
       { emoji: "🏥", cn: "醫院", py: "yīyuàn", vi: "bệnh viện" },
       { emoji: "📚", cn: "圖書館", py: "túshūguǎn", vi: "thư viện" },
-      { emoji: "🛝", cn: "遊樂場", py: "yóulèchǎng", vi: "sân chơi" },
       { emoji: "🍽️", cn: "餐廳", py: "cāntīng", vi: "nhà hàng" },
       { emoji: "🏦", cn: "銀行", py: "yínháng", vi: "ngân hàng" },
       { emoji: "📮", cn: "郵局", py: "yóujú", vi: "bưu điện" },
       { emoji: "🚌", cn: "公交站", py: "gōngjiāozhàn", vi: "trạm xe buýt" },
-      { emoji: "🏠", cn: "住宅區", py: "zhùzháiqū", vi: "khu nhà ở" },
+      { emoji: "🌿", cn: "草地", py: "cǎodì", vi: "bãi cỏ" },
+      { emoji: "🚦", cn: "紅綠燈", py: "hónglǜdēng", vi: "đèn giao thông" },
+      { emoji: "🚉", cn: "車站", py: "chēzhàn", vi: "nhà ga / trạm xe" },
+      { emoji: "🎤", cn: "KTV", py: "KTV", vi: "KTV" },
+      { emoji: "💐", cn: "花店", py: "huādiàn", vi: "tiệm hoa" },
+      { emoji: "➕", cn: "自定義", py: "zìdìngyì", vi: "tự thêm", isCustom: true },
     ];
 
     const DEFAULT_SIZE = 70;
@@ -431,7 +446,7 @@
     const palette = document.getElementById("palette");
     items.forEach((item, index) => {
       const div = document.createElement("div");
-      div.className = "palette-item";
+      div.className = "palette-item" + (item.isCustom ? " custom-item" : "");
       div.draggable = true;
       div.dataset.index = index;
       div.innerHTML = `
@@ -483,7 +498,21 @@
       y = Math.max(0, Math.min(y, rect.height - 70));
 
       if (data.type === "new") {
-        createPlacedItem(items[data.index], x, y, DEFAULT_SIZE);
+        let item = { ...items[data.index] };
+
+        // Xử lý tự thêm địa điểm
+        if (item.isCustom) {
+          const name = prompt("Nhập tên địa điểm bằng tiếng Trung:\n(Ví dụ: 咖啡店、書店、健身房...)");
+          if (!name || !name.trim()) return; // Hủy nếu không nhập
+          item = {
+            emoji: "📍",
+            cn: name.trim(),
+            py: "",
+            vi: "tùy chỉnh"
+          };
+        }
+
+        createPlacedItem(item, x, y, DEFAULT_SIZE);
       } else if (data.type === "move") {
         const el = document.getElementById(data.id);
         if (el) {
