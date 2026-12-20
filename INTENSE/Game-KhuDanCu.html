@@ -44,7 +44,6 @@
       min-height: 520px;
     }
 
-    /* ===== Khu vực bên trái (cộng đồng) ===== */
     .room-panel {
       flex: 1;
       background: #fff;
@@ -99,7 +98,6 @@
       outline-offset: -6px;
     }
 
-    /* Đồ vật đã thả */
     .placed-item {
       position: absolute;
       display: flex;
@@ -116,6 +114,7 @@
       border: 2px solid #e0e0e0;
       min-width: 40px;
       min-height: 40px;
+      touch-action: none; /* quan trọng để kéo mượt trên cảm ứng */
     }
 
     .placed-item:hover {
@@ -124,9 +123,10 @@
     }
 
     .placed-item.dragging {
-      opacity: 0.7;
+      opacity: 0.85;
       cursor: grabbing;
       z-index: 100;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
     }
 
     .placed-item .emoji {
@@ -145,7 +145,6 @@
       pointer-events: none;
     }
 
-    /* Nút xóa từng món */
     .placed-item .delete-btn {
       position: absolute;
       top: -8px;
@@ -170,7 +169,6 @@
       display: flex;
     }
 
-    /* Nút phóng to / thu nhỏ */
     .placed-item .size-btns {
       position: absolute;
       bottom: -10px;
@@ -206,7 +204,6 @@
       background: #1b5e20;
     }
 
-    /* Handle kéo góc (resize) */
     .placed-item .resize-handle {
       position: absolute;
       right: -6px;
@@ -225,7 +222,6 @@
       display: block;
     }
 
-    /* ===== Khu vực bên phải (palette) ===== */
     .palette-panel {
       width: 280px;
       background: #fff;
@@ -315,7 +311,6 @@
       color: #888;
     }
 
-    /* Hướng dẫn ở dưới */
     .guide {
       max-width: 1200px;
       margin: 16px auto 0;
@@ -354,7 +349,6 @@
       color: #666;
     }
 
-    /* Responsive */
     @media (max-width: 800px) {
       .main {
         flex-direction: column;
@@ -373,11 +367,10 @@
 <body>
   <header>
     <h1>我的社區 · Miêu tả cộng đồng của bạn</h1>
-    <p>Kéo địa điểm vào cộng đồng → điều chỉnh vị trí &amp; kích thước → nói: 「…在…旁邊 / 前面 / 後面 / 附近」</p>
+    <p>Kéo địa điểm vào cộng đồng → kéo lại để di chuyển → nói: 「…在…旁邊 / 前面 / 後面 / 附近」</p>
   </header>
 
   <div class="main">
-    <!-- Bên trái: cộng đồng -->
     <div class="room-panel">
       <div class="room-header">
         <span>🏘️ 社區 (cộng đồng)</span>
@@ -386,13 +379,10 @@
       <div id="drop-zone"></div>
     </div>
 
-    <!-- Bên phải: palette -->
     <div class="palette-panel">
       <div class="palette-header">📍 Địa điểm</div>
       <div class="palette-hint">Kéo địa điểm vào cộng đồng bên trái<br>Hoặc dùng ➕ để tự thêm</div>
-      <div class="palette-items" id="palette">
-        <!-- Items sẽ được tạo bằng JS -->
-      </div>
+      <div class="palette-items" id="palette"></div>
     </div>
   </div>
 
@@ -408,7 +398,7 @@
     <div class="tips">
       <strong>Cách dùng:</strong>
       • Kéo địa điểm từ phải sang trái &nbsp;|&nbsp;
-      • Kéo lại để đổi vị trí &nbsp;|&nbsp;
+      • <b>Bấm giữ và kéo</b> để di chuyển vị trí &nbsp;|&nbsp;
       • Hover → bấm <b>+</b> / <b>−</b> hoặc kéo góc xanh để phóng to / thu nhỏ &nbsp;|&nbsp;
       • Hover → bấm <b>×</b> để xóa từng món &nbsp;|&nbsp;
       • Kéo <b>➕ 自定義</b> để tự nhập tên địa điểm
@@ -416,7 +406,6 @@
   </div>
 
   <script>
-    // Danh sách địa điểm cộng đồng
     const items = [
       { emoji: "🌸", cn: "花園", py: "huāyuán", vi: "vườn hoa" },
       { emoji: "⚽", cn: "足球場", py: "zúqiúchǎng", vi: "sân bóng" },
@@ -442,8 +431,11 @@
     const MIN_SIZE = 40;
     const MAX_SIZE = 160;
 
-    // Tạo palette
     const palette = document.getElementById("palette");
+    const dropZone = document.getElementById("drop-zone");
+    let placedCount = 0;
+
+    // ===== Tạo palette =====
     items.forEach((item, index) => {
       const div = document.createElement("div");
       div.className = "palette-item" + (item.isCustom ? " custom-item" : "");
@@ -467,10 +459,7 @@
       palette.appendChild(div);
     });
 
-    // Drop zone
-    const dropZone = document.getElementById("drop-zone");
-    let placedCount = 0;
-
+    // ===== Drop từ palette =====
     dropZone.addEventListener("dragover", (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
@@ -489,44 +478,31 @@
       if (!raw) return;
 
       const data = JSON.parse(raw);
+      if (data.type !== "new") return;
+
       const rect = dropZone.getBoundingClientRect();
       let x = e.clientX - rect.left - 35;
       let y = e.clientY - rect.top - 35;
-
-      // Giữ trong biên
       x = Math.max(0, Math.min(x, rect.width - 70));
       y = Math.max(0, Math.min(y, rect.height - 70));
 
-      if (data.type === "new") {
-        let item = { ...items[data.index] };
+      let item = { ...items[data.index] };
 
-        // Xử lý tự thêm địa điểm
-        if (item.isCustom) {
-          const name = prompt("Nhập tên địa điểm bằng tiếng Trung:\n(Ví dụ: 咖啡店、書店、健身房...)");
-          if (!name || !name.trim()) return; // Hủy nếu không nhập
-          item = {
-            emoji: "📍",
-            cn: name.trim(),
-            py: "",
-            vi: "tùy chỉnh"
-          };
-        }
-
-        createPlacedItem(item, x, y, DEFAULT_SIZE);
-      } else if (data.type === "move") {
-        const el = document.getElementById(data.id);
-        if (el) {
-          const size = parseInt(el.dataset.size) || DEFAULT_SIZE;
-          x = e.clientX - rect.left - size / 2;
-          y = e.clientY - rect.top - size / 2;
-          x = Math.max(0, Math.min(x, rect.width - size));
-          y = Math.max(0, Math.min(y, rect.height - size));
-          el.style.left = x + "px";
-          el.style.top = y + "px";
-        }
+      if (item.isCustom) {
+        const name = prompt("Nhập tên địa điểm bằng tiếng Trung:\n(Ví dụ: 咖啡店、書店、健身房...)");
+        if (!name || !name.trim()) return;
+        item = {
+          emoji: "📍",
+          cn: name.trim(),
+          py: "",
+          vi: "tùy chỉnh"
+        };
       }
+
+      createPlacedItem(item, x, y, DEFAULT_SIZE);
     });
 
+    // ===== Hàm tạo item trên map =====
     function applySize(el, size) {
       size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
       el.dataset.size = size;
@@ -546,8 +522,8 @@
       div.id = id;
       div.style.left = x + "px";
       div.style.top = y + "px";
-      div.draggable = true;
       div.dataset.size = size;
+
       div.innerHTML = `
         <span class="emoji">${item.emoji}</span>
         <span class="label">${item.cn}</span>
@@ -561,31 +537,80 @@
 
       applySize(div, size);
 
-      // Kéo lại trong cộng đồng
-      div.addEventListener("dragstart", (e) => {
-        if (e.target.classList.contains("resize-handle")) {
-          e.preventDefault();
-          return;
-        }
-        e.dataTransfer.setData("text/plain", JSON.stringify({
-          type: "move",
-          id: id
-        }));
-        e.dataTransfer.effectAllowed = "move";
+      // ===== DI CHUYỂN TỰ DO (chuột + cảm ứng) =====
+      let isDragging = false;
+      let startX, startY, startLeft, startTop;
+
+      const startDrag = (clientX, clientY) => {
+        isDragging = true;
         div.classList.add("dragging");
+        const rect = div.getBoundingClientRect();
+        const zoneRect = dropZone.getBoundingClientRect();
+        startX = clientX;
+        startY = clientY;
+        startLeft = rect.left - zoneRect.left;
+        startTop = rect.top - zoneRect.top;
+      };
+
+      const moveDrag = (clientX, clientY) => {
+        if (!isDragging) return;
+        const zoneRect = dropZone.getBoundingClientRect();
+        const size = parseInt(div.dataset.size) || DEFAULT_SIZE;
+
+        let newLeft = startLeft + (clientX - startX);
+        let newTop = startTop + (clientY - startY);
+
+        // Giữ trong biên
+        newLeft = Math.max(0, Math.min(newLeft, zoneRect.width - size));
+        newTop = Math.max(0, Math.min(newTop, zoneRect.height - size));
+
+        div.style.left = newLeft + "px";
+        div.style.top = newTop + "px";
+      };
+
+      const endDrag = () => {
+        if (isDragging) {
+          isDragging = false;
+          div.classList.remove("dragging");
+        }
+      };
+
+      // Chuột
+      div.addEventListener("mousedown", (e) => {
+        // Không kéo khi bấm vào nút xóa / + − / resize
+        if (e.target.closest(".delete-btn, .size-btns, .resize-handle")) return;
+        e.preventDefault();
+        startDrag(e.clientX, e.clientY);
       });
 
-      div.addEventListener("dragend", () => {
-        div.classList.remove("dragging");
+      // Cảm ứng
+      div.addEventListener("touchstart", (e) => {
+        if (e.target.closest(".delete-btn, .size-btns, .resize-handle")) return;
+        const touch = e.touches[0];
+        startDrag(touch.clientX, touch.clientY);
+      }, { passive: false });
+
+      document.addEventListener("mousemove", (e) => {
+        moveDrag(e.clientX, e.clientY);
       });
 
-      // Xóa
+      document.addEventListener("touchmove", (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        moveDrag(touch.clientX, touch.clientY);
+      }, { passive: false });
+
+      document.addEventListener("mouseup", endDrag);
+      document.addEventListener("touchend", endDrag);
+
+      // ===== Xóa =====
       div.querySelector(".delete-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         div.remove();
       });
 
-      // Nút + / −
+      // ===== Phóng to / thu nhỏ =====
       div.querySelector(".btn-plus").addEventListener("click", (e) => {
         e.stopPropagation();
         const current = parseInt(div.dataset.size) || DEFAULT_SIZE;
@@ -598,27 +623,27 @@
         applySize(div, current - 15);
       });
 
-      // Resize bằng kéo góc
+      // ===== Resize bằng kéo góc =====
       const handle = div.querySelector(".resize-handle");
       let resizing = false;
-      let startX, startY, startSize;
+      let resizeStartX, resizeStartY, resizeStartSize;
 
       handle.addEventListener("mousedown", (e) => {
         e.preventDefault();
         e.stopPropagation();
         resizing = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        startSize = parseInt(div.dataset.size) || DEFAULT_SIZE;
+        resizeStartX = e.clientX;
+        resizeStartY = e.clientY;
+        resizeStartSize = parseInt(div.dataset.size) || DEFAULT_SIZE;
         document.body.style.cursor = "nwse-resize";
       });
 
       document.addEventListener("mousemove", (e) => {
         if (!resizing) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
+        const dx = e.clientX - resizeStartX;
+        const dy = e.clientY - resizeStartY;
         const delta = Math.max(dx, dy);
-        applySize(div, startSize + delta);
+        applySize(div, resizeStartSize + delta);
       });
 
       document.addEventListener("mouseup", () => {
